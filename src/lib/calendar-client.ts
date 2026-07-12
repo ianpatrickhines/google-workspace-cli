@@ -35,13 +35,20 @@ export class CalendarClient {
     calendarId?: string;
     days?: number;
     maxResults?: number;
+    direction?: 'past' | 'future';
   } = {}): Promise<CalendarEvent[]> {
     const calendarId = options.calendarId || 'primary';
     const days = options.days || 7;
     const maxResults = options.maxResults || 10;
+    const direction = options.direction || 'future';
 
-    const timeMin = new Date().toISOString();
-    const timeMax = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+    const now = Date.now();
+    const timeMin = direction === 'past'
+      ? new Date(now - days * 24 * 60 * 60 * 1000).toISOString()
+      : new Date(now).toISOString();
+    const timeMax = direction === 'past'
+      ? new Date(now).toISOString()
+      : new Date(now + days * 24 * 60 * 60 * 1000).toISOString();
 
     const response = await this.calendar.events.list({
       calendarId,

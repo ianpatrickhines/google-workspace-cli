@@ -23,14 +23,15 @@ export function registerCalendarCommands(program: Command): void {
   calendar
     .command('list')
     .description('List all calendars')
-    .action(async (options: GlobalOptions) => {
+    .action(async (options: GlobalOptions, command: Command) => {
       try {
-        const profileName = getActiveProfile(options.profile);
+        const globalOpts = command.parent?.optsWithGlobals() as GlobalOptions;
+        const profileName = getActiveProfile(globalOpts?.profile);
         const auth = await getAuthenticatedClient(profileName);
         const client = new CalendarClient(auth);
 
         const calendars = await client.listCalendars();
-        const format = options.format || 'table';
+        const format = globalOpts?.format || 'table';
         const output = formatCalendarList(calendars, format);
         print(output);
       } catch (error) {
@@ -46,13 +47,15 @@ export function registerCalendarCommands(program: Command): void {
   calendar
     .command('events')
     .description('List upcoming events')
-    .option('--days <number>', 'Number of days to look ahead', '7')
+    .option('--days <number>', 'Number of days to look ahead (or back, with --past)', '7')
     .option('--calendar <id>', 'Calendar ID to query', 'primary')
     .option('--limit <number>', 'Maximum number of events to return', '10')
+    .option('--past', 'Look back over the last N days (window end = now) instead of ahead')
     .action(
-      async (options: GlobalOptions & { days: string; calendar: string; limit: string }) => {
+      async (options: GlobalOptions & { days: string; calendar: string; limit: string; past?: boolean }, command: Command) => {
         try {
-          const profileName = getActiveProfile(options.profile);
+          const globalOpts = command.parent?.optsWithGlobals() as GlobalOptions;
+          const profileName = getActiveProfile(globalOpts?.profile);
           const auth = await getAuthenticatedClient(profileName);
           const client = new CalendarClient(auth);
 
@@ -60,9 +63,10 @@ export function registerCalendarCommands(program: Command): void {
             calendarId: options.calendar,
             days: parseInt(options.days, 10),
             maxResults: parseInt(options.limit, 10),
+            direction: options.past ? 'past' : 'future',
           });
 
-          const format = options.format || 'table';
+          const format = globalOpts?.format || 'table';
           const output = formatEventList(events, format);
           print(output);
         } catch (error) {
@@ -84,10 +88,12 @@ export function registerCalendarCommands(program: Command): void {
     .action(
       async (
         query: string,
-        options: GlobalOptions & { days: string; calendar: string }
+        options: GlobalOptions & { days: string; calendar: string },
+        command: Command
       ) => {
         try {
-          const profileName = getActiveProfile(options.profile);
+          const globalOpts = command.parent?.optsWithGlobals() as GlobalOptions;
+          const profileName = getActiveProfile(globalOpts?.profile);
           const auth = await getAuthenticatedClient(profileName);
           const client = new CalendarClient(auth);
 
@@ -96,7 +102,7 @@ export function registerCalendarCommands(program: Command): void {
             days: parseInt(options.days, 10),
           });
 
-          const format = options.format || 'table';
+          const format = globalOpts?.format || 'table';
           const output = formatEventList(events, format);
           print(output);
         } catch (error) {
